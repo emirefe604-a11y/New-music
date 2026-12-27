@@ -20,6 +20,19 @@ jobs:
         shell: bash
         run: |
           if [ -f NewMusic.zip ]; then 7z x -y NewMusic.zip >/dev/null; echo "DIR=NewMusic" >> "$GITHUB_ENV"; else echo "DIR=." >> "$GITHUB_ENV"; fi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: NewPipe servisini derle
+        shell: bash
+        run: |
+          cd "$DIR"
+          gradle -p newpipe-server installDist --no-daemon
+          jlink --add-modules java.base,java.net.http,jdk.httpserver,java.logging,jdk.crypto.ec --output desktop/jre
       - name: Test, derle ve yayınla
         shell: bash
         env:
