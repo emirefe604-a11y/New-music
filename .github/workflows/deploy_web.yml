@@ -3,12 +3,7 @@ on:
   push:
     branches: [main, master]
     paths:
-      - 'web/**'
-      - 'NewMusic/web/**'
-      - 'scripts/**'
-      - 'NewMusic/scripts/**'
-      - 'tests/**'
-      - 'NewMusic/tests/**'
+      - 'NewMusic.zip'
       - '.github/workflows/deploy_web.yml'
   workflow_dispatch:
 permissions:
@@ -26,9 +21,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Extract source archive
+        run: unzip -q NewMusic.zip
       - name: Validate and build static app
+        working-directory: NewMusic
         run: |
-          if [ ! -d web ] && [ -d NewMusic/web ]; then cd NewMusic; fi
           node --test tests/*.test.mjs
           node scripts/build-web.mjs dist
           echo "PAGES_DIR=$(pwd)/dist" >> "$GITHUB_ENV"
