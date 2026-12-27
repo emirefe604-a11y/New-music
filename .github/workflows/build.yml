@@ -1,17 +1,66 @@
-name: Build APK
-on: [push, workflow_dispatch]
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
 jobs:
-  build:
+  build-apk:
+    name: Build Android APK
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
-      - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: 8.7 }
-      - run: unzip -q NewMusic.zip
-      - run: cd NewMusic && gradle assembleDebug --no-daemon
-      - uses: actions/upload-artifact@v4
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
         with:
-          name: NewMusic-apk
-          path: NewMusic/app/build/outputs/apk/debug/app-debug.apk
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: İmza anahtarını koru
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: sounddeep-signing-key
+
+      - name: Extract ZIP if present
+        run: |
+          if [ -f "NewMusic.zip" ]; then
+            echo "Found NewMusic.zip, unzipping..."
+            unzip -o NewMusic.zip
+          fi
+
+      - name: Build Debug APK
+        run: |
+          if [ -d "NewMusic" ]; then
+            cd NewMusic
+          fi
+          chmod +x gradlew || true
+          gradle assembleDebug --no-daemon
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NewMusic-Android-APK
+          path: "**/app/build/outputs/apk/debug/*.apk"
+          retention-days: 14
+
+      - name: Uygulama içi güncelleme için yayınla
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK=$(find . -path '*/outputs/apk/debug/*.apk' | head -1)
+          cp "$APK" sounddeep.apk
+          gh release delete android --yes --cleanup-tag || true
+          gh release create android sounddeep.apk --prerelease --title "$((GITHUB_RUN_NUMBER + 2))" --notes "Android"
