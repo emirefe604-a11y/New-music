@@ -1,0 +1,26 @@
+name: Web Playback Browser Test
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - 'web/**'
+      - 'tests/**'
+      - '.github/workflows/web_browser_test.yml'
+permissions:
+  contents: read
+jobs:
+  chromium-playback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install test browser
+        run: |
+          npm install --no-save --package-lock=false playwright@1.62.1
+          npx playwright install --with-deps chromium
+      - name: Test real media playback
+        run: node tests/browser-smoke.cjs
