@@ -1,0 +1,34 @@
+name: Release Sounddeep Desktop
+on:
+  push:
+    branches: [main, master]
+    paths: ['NewMusic.zip', 'web/**', 'desktop/**', '.github/workflows/release_desktop.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: sounddeep-desktop
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Arşivi aç
+        shell: bash
+        run: |
+          if [ -f NewMusic.zip ]; then 7z x -y NewMusic.zip >/dev/null; echo "DIR=NewMusic" >> "$GITHUB_ENV"; else echo "DIR=." >> "$GITHUB_ENV"; fi
+      - name: Test, derle ve yayınla
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd "$DIR"
+          node --test tests/*.test.mjs
+          cd desktop
+          npm install --no-audit --no-fund
+          npm version "2.1.${{ github.run_number }}" --no-git-tag-version --allow-same-version
+          npm run prepare-app
+          npx electron-builder --win --publish always -c.publish.owner=${{ github.repository_owner }} -c.publish.repo=${{ github.event.repository.name }}
